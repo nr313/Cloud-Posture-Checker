@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Cloud Security Posture Checker</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+:root{--bg:#f0f4f8;--bg2:#e2e8f0;--surface:#fff;--border:#cbd5e1;--border2:#94a3b8;--ink:#0f172a;--ink2:#475569;--ink3:#94a3b8;--red:#dc2626;--red-bg:#fef2f2;--red-bd:#fecaca;--orange:#c2410c;--ora-bg:#fff7ed;--ora-bd:#fed7aa;--yellow:#a16207;--yel-bg:#fefce8;--yel-bd:#fde68a;--green:#15803d;--grn-bg:#f0fdf4;--grn-bd:#bbf7d0;--blue:#1d4ed8;--blu-bg:#eff6ff;--blu-bd:#bfdbfe;--mono:'IBM Plex Mono',monospace;--sans:'IBM Plex Sans',sans-serif;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);min-height:100vh;}
+header{background:var(--ink);padding:0 2rem;height:56px;display:flex;align-items:center;justify-content:space-between;}
+.brand{display:flex;align-items:center;gap:10px;}
+.brand-icon{width:30px;height:30px;background:#3b82f6;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:14px;}
+.brand-name{font-family:var(--sans);font-size:14px;font-weight:700;color:#fff;letter-spacing:-.01em;}
+.brand-name span{color:#475569;font-weight:400;}
+.header-tag{font-family:var(--mono);font-size:10px;color:#475569;border:1px solid #1e293b;border-radius:3px;padding:3px 8px;letter-spacing:.06em;}
+.container{max-width:940px;margin:0 auto;padding:2rem;}
+.hero{margin-bottom:2rem;}
+.hero-title{font-size:28px;font-weight:700;letter-spacing:-.02em;margin-bottom:6px;}
+.hero-title .accent{color:#3b82f6;}
+.hero-sub{font-size:14px;color:var(--ink2);line-height:1.6;}
+.api-bar{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px 16px;display:flex;align-items:center;gap:12px;margin-bottom:1.5rem;flex-wrap:wrap;}
+.api-bar label{font-family:var(--mono);font-size:10px;color:var(--ink3);white-space:nowrap;letter-spacing:.1em;}
+.api-bar input{flex:1;min-width:200px;background:var(--bg);border:1px solid var(--border);border-radius:5px;color:var(--ink);font-family:var(--mono);font-size:12px;padding:7px 12px;outline:none;}
+.api-bar input::placeholder{color:var(--ink3);}
+.api-hint{font-size:11px;color:var(--ink3);}
+.api-hint a{color:var(--blue);text-decoration:none;}
+.error-box{background:var(--red-bg);border:1px solid var(--red-bd);border-radius:6px;padding:10px 14px;font-size:13px;color:var(--red);font-family:var(--mono);margin-bottom:1rem;display:none;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;margin-bottom:1.25rem;}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden;}
+.panel-head{padding:12px 16px;border-bottom:1px solid var(--border);background:var(--bg2);display:flex;align-items:center;justify-content:space-between;}
+.panel-title{font-family:var(--mono);font-size:11px;color:var(--ink2);letter-spacing:.06em;text-transform:uppercase;}
+.panel-body{padding:16px;}
+.cloud-tabs{display:flex;gap:0;margin-bottom:12px;border:1px solid var(--border);border-radius:6px;overflow:hidden;}
+.cloud-tab{flex:1;font-family:var(--mono);font-size:10px;padding:8px;background:var(--bg2);color:var(--ink3);cursor:pointer;text-align:center;border-right:1px solid var(--border);transition:all .15s;letter-spacing:.04em;}
+.cloud-tab:last-child{border-right:none;}
+.cloud-tab:hover{color:var(--ink2);background:var(--bg);}
+.cloud-tab.active{background:var(--ink);color:#fff;}
+.service-tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;}
+.stag{font-family:var(--mono);font-size:10px;padding:4px 10px;border-radius:4px;border:1px solid var(--border);color:var(--ink3);cursor:pointer;transition:all .15s;background:var(--bg);}
+.stag:hover{border-color:var(--border2);color:var(--ink2);}
+.stag.on{background:var(--blu-bg);border-color:var(--blu-bd);color:var(--blue);}
+textarea{width:100%;height:200px;resize:vertical;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--ink);font-family:var(--mono);font-size:11px;line-height:1.8;padding:12px 14px;outline:none;transition:border-color .2s;}
+textarea:focus{border-color:var(--border2);}
+textarea::placeholder{color:var(--ink3);}
+.field-note{font-family:var(--mono);font-size:10px;color:var(--ink3);margin-top:6px;line-height:1.5;}
+.compliance-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.comp-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:5px;font-family:var(--mono);font-size:11px;color:var(--ink2);cursor:pointer;transition:all .15s;background:var(--bg);}
+.comp-item.on{background:var(--grn-bg);border-color:var(--grn-bd);color:var(--green);}
+.comp-check{width:14px;height:14px;border-radius:3px;border:1px solid var(--border2);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:9px;}
+.comp-item.on .comp-check{background:var(--green);border-color:var(--green);color:#fff;}
+.btn-row{display:flex;gap:8px;align-items:center;margin-top:12px;}
+.btn{font-family:var(--sans);font-size:13px;font-weight:600;padding:10px 22px;border-radius:6px;border:none;cursor:pointer;transition:all .15s;}
+.btn-primary{background:#3b82f6;color:#fff;}
+.btn-primary:hover{filter:brightness(1.1);}
+.btn-primary:disabled{opacity:.35;cursor:not-allowed;}
+.btn-ghost{background:transparent;color:var(--ink2);border:1px solid var(--border2);font-size:12px;padding:8px 14px;}
+.btn-ghost:hover{background:var(--bg2);}
+.loader{display:none;align-items:center;gap:10px;padding:.75rem 0;font-family:var(--mono);font-size:12px;color:var(--ink3);}
+.loader.active{display:flex;}
+.spin{width:14px;height:14px;border:2px solid var(--border2);border-top-color:#3b82f6;border-radius:50%;animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+#resultSection{display:none;}
+#resultSection.visible{display:block;}
+.score-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:1.25rem;}
+.score-card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;position:relative;overflow:hidden;}
+.score-card::after{content:'';position:absolute;top:0;left:0;right:0;height:3px;}
+.score-card.critical::after{background:var(--red);}
+.score-card.high::after{background:var(--orange);}
+.score-card.medium::after{background:var(--yellow);}
+.score-card.low::after{background:var(--green);}
+.sc-num{font-size:28px;font-weight:700;font-family:var(--sans);line-height:1;margin-bottom:4px;}
+.sc-num.critical{color:var(--red);}
+.sc-num.high{color:var(--orange);}
+.sc-num.medium{color:var(--yellow);}
+.sc-num.low{color:var(--green);}
+.sc-label{font-family:var(--mono);font-size:10px;color:var(--ink3);letter-spacing:.08em;text-transform:uppercase;}
+.posture-banner{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1.25rem 1.5rem;margin-bottom:1.25rem;display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap;}
+.posture-badge{font-family:var(--mono);font-size:11px;font-weight:600;padding:6px 16px;border-radius:4px;letter-spacing:.06em;}
+.posture-badge.critical{background:var(--red-bg);color:var(--red);border:1px solid var(--red-bd);}
+.posture-badge.high{background:var(--ora-bg);color:var(--orange);border:1px solid var(--ora-bd);}
+.posture-badge.medium{background:var(--yel-bg);color:var(--yellow);border:1px solid var(--yel-bd);}
+.posture-badge.low{background:var(--grn-bg);color:var(--green);border:1px solid var(--grn-bd);}
+.posture-title{font-size:18px;font-weight:700;letter-spacing:-.01em;margin-bottom:6px;}
+.posture-summary{font-size:13px;color:var(--ink2);line-height:1.7;}
+.risk-score{text-align:right;flex-shrink:0;}
+.risk-num{font-size:44px;font-weight:700;line-height:1;font-family:var(--sans);}
+.risk-num.critical{color:var(--red);}
+.risk-num.high{color:var(--orange);}
+.risk-num.medium{color:var(--yellow);}
+.risk-num.low{color:var(--green);}
+.risk-lbl{font-family:var(--mono);font-size:10px;color:var(--ink3);letter-spacing:.08em;}
+.sec-label{font-family:var(--mono);font-size:10px;color:var(--ink3);text-transform:uppercase;letter-spacing:.12em;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--border);}
+.findings{display:flex;flex-direction:column;gap:8px;margin-bottom:1.25rem;}
+.finding{background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow:hidden;animation:fadeUp .3s ease both;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.finding:nth-child(1){animation-delay:.0s}.finding:nth-child(2){animation-delay:.05s}.finding:nth-child(3){animation-delay:.1s}.finding:nth-child(4){animation-delay:.15s}.finding:nth-child(5){animation-delay:.2s}
+.finding.critical{border-left:4px solid var(--red);}
+.finding.high{border-left:4px solid var(--orange);}
+.finding.medium{border-left:4px solid var(--yellow);}
+.finding.low{border-left:4px solid var(--green);}
+.finding-head{padding:12px 14px;cursor:pointer;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;}
+.finding-head:hover{background:var(--bg);}
+.sev-pill{font-family:var(--mono);font-size:9px;font-weight:600;padding:3px 8px;border-radius:3px;white-space:nowrap;letter-spacing:.06em;}
+.sev-pill.critical{background:var(--red-bg);color:var(--red);border:1px solid var(--red-bd);}
+.sev-pill.high{background:var(--ora-bg);color:var(--orange);border:1px solid var(--ora-bd);}
+.sev-pill.medium{background:var(--yel-bg);color:var(--yellow);border:1px solid var(--yel-bd);}
+.sev-pill.low{background:var(--grn-bg);color:var(--green);border:1px solid var(--grn-bd);}
+.finding-title{font-size:13px;font-weight:600;color:var(--ink);margin-bottom:3px;}
+.finding-service{font-family:var(--mono);font-size:10px;color:var(--ink3);}
+.finding-expand{font-size:11px;color:var(--ink3);transition:transform .2s;}
+.finding-expand.open{transform:rotate(180deg);}
+.finding-body{border-top:1px solid var(--border);padding:12px 14px;background:var(--bg);display:none;}
+.finding-body.open{display:block;}
+.fb-label{font-family:var(--mono);font-size:10px;color:var(--ink3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px;margin-top:10px;}
+.fb-label:first-child{margin-top:0;}
+.fb-text{font-size:13px;color:var(--ink2);line-height:1.7;}
+.fix-steps{list-style:none;display:flex;flex-direction:column;gap:4px;margin-top:4px;}
+.fix-steps li{display:flex;gap:8px;font-size:12px;color:var(--ink2);line-height:1.6;font-family:var(--mono);}
+.fix-steps li::before{content:'$';color:#3b82f6;flex-shrink:0;font-weight:700;}
+.comp-results{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:1.25rem;}
+.comp-card{background:var(--surface);border:1px solid var(--border);border-radius:7px;padding:10px 12px;}
+.comp-name{font-family:var(--mono);font-size:10px;font-weight:600;margin-bottom:4px;letter-spacing:.04em;}
+.comp-status{font-size:11px;font-weight:600;}
+.comp-status.pass{color:var(--green);}
+.comp-status.partial{color:var(--yellow);}
+.comp-status.fail{color:var(--red);}
+.rec-list{list-style:none;display:flex;flex-direction:column;gap:6px;}
+.rec-list li{display:flex;gap:10px;font-size:12px;color:var(--ink2);line-height:1.6;padding:9px 12px;background:var(--surface);border:1px solid var(--border);border-radius:5px;}
+.rec-list li::before{content:'&#x2192;';color:#3b82f6;flex-shrink:0;font-family:var(--mono);font-weight:700;}
+footer{border-top:1px solid var(--border);padding:1.25rem 2rem;text-align:center;font-family:var(--mono);font-size:11px;color:var(--ink3);margin-top:3rem;}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="brand-icon">&#9729;</div>
+    <div class="brand-name">CloudPosture <span>// security checker</span></div>
+  </div>
+  <div class="header-tag">AI-POWERED &middot; v1.0</div>
+</header>
+<div class="container">
+  <div class="hero">
+    <div class="hero-title">Cloud Security <span class="accent">Posture Checker</span></div>
+    <div class="hero-sub">Paste AWS or Azure configuration settings &mdash; AI identifies misconfigurations, security gaps, and compliance violations instantly.</div>
+  </div>
+  <div class="api-bar">
+    <label>API KEY //</label>
+    <input type="password" id="apiKey" placeholder="sk-ant-api03-..." spellcheck="false"/>
+    <div class="api-hint">Free key at <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a> &middot; Never stored</div>
+  </div>
+  <div class="error-box" id="errorBox"></div>
+  <div class="grid2">
+    <div class="panel">
+      <div class="panel-head"><div class="panel-title">// Configuration Input</div></div>
+      <div class="panel-body">
+        <div class="cloud-tabs">
+          <div class="cloud-tab active" onclick="setCloud(this,'AWS')">AWS</div>
+          <div class="cloud-tab" onclick="setCloud(this,'Azure')">Azure</div>
+          <div class="cloud-tab" onclick="setCloud(this,'GCP')">GCP</div>
+          <div class="cloud-tab" onclick="setCloud(this,'Multi-Cloud')">Multi-Cloud</div>
+        </div>
+        <div style="font-family:var(--mono);font-size:10px;color:var(--ink3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px;">Services / Resources</div>
+        <div class="service-tags" id="serviceTags"></div>
+        <textarea id="configInput" placeholder="Paste cloud configuration here...&#10;&#10;Examples:&#10;  &bull; AWS S3 bucket policy JSON&#10;  &bull; IAM role/policy definitions&#10;  &bull; Security group rules&#10;  &bull; Azure RBAC assignments&#10;  &bull; VPC/network ACL settings&#10;  &bull; CloudTrail/logging config&#10;  &bull; RDS/database settings&#10;  &bull; Any cloud resource config"></textarea>
+        <div class="field-note">Paste exported configs, CLI output, or describe your setup. Do not include real credentials or secrets.</div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><div class="panel-title">// Compliance Frameworks</div></div>
+      <div class="panel-body">
+        <div style="font-family:var(--mono);font-size:10px;color:var(--ink3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px;">Check against</div>
+        <div class="compliance-grid" id="compGrid"></div>
+        <div style="margin-top:1rem;">
+          <div style="font-family:var(--mono);font-size:10px;color:var(--ink3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px;">Environment</div>
+          <select id="envType" style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:5px;color:var(--ink);font-family:var(--mono);font-size:12px;padding:8px 10px;outline:none;">
+            <option>Production</option>
+            <option>Development</option>
+            <option>Staging</option>
+            <option>Multi-Tenant SaaS</option>
+            <option>Government / FedRAMP</option>
+          </select>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="checkBtn" onclick="checkPosture()">Check Security Posture</button>
+          <button class="btn btn-ghost" onclick="loadSample()">Load sample</button>
+        </div>
+        <div class="loader" id="loader"><div class="spin"></div><span id="loaderText">Analyzing configuration...</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="resultSection">
+    <div class="posture-banner" id="postureBanner"></div>
+    <div class="score-row" id="scoreRow"></div>
+    <div class="sec-label">Security Findings</div>
+    <div class="findings" id="findingsList"></div>
+    <div class="sec-label" id="compLabel" style="display:none;">Compliance Status</div>
+    <div class="comp-results" id="compResults"></div>
+    <div class="sec-label">Remediation Priorities</div>
+    <ul class="rec-list" id="recList"></ul>
+  </div>
+</div>
+<footer>CloudPosture v1.0 &middot; AI-Powered Cloud Security Posture Checker &middot; Built with Claude AI &middot; Never submit real credentials or secrets</footer>
+<script>
+let cloudProvider='AWS';
+let activeServices=new Set();
+let activeCompliance=new Set(['CIS Benchmarks','AWS Well-Architected']);
+
+const servicesByCloud={
+  AWS:['S3','IAM','EC2','RDS','VPC','Lambda','CloudTrail','KMS','ELB','ECS','Route53','SNS/SQS'],
+  Azure:['Blob Storage','Azure AD','VMs','SQL DB','VNet','Functions','Monitor','Key Vault','App Service','AKS','DNS','Service Bus'],
+  GCP:['Cloud Storage','IAM','Compute','Cloud SQL','VPC','Cloud Functions','Logging','KMS','Load Balancer','GKE','Cloud DNS','Pub/Sub'],
+  'Multi-Cloud':['Object Storage','Identity','Compute','Databases','Networking','Serverless','Logging','Secrets','Load Balancing','Containers']
+};
+
+const compFrameworks=['CIS Benchmarks','AWS Well-Architected','SOC 2','PCI DSS','HIPAA','ISO 27001','NIST CSF','FedRAMP'];
+
+const sampleConfigs={
+  AWS:`# AWS S3 Bucket Configuration
+BucketName: my-app-data-bucket
+Region: us-east-1
+AccessControl: public-read
+BlockPublicAcls: false
+BlockPublicPolicy: false
+VersioningEnabled: false
+ServerSideEncryption: none
+LoggingEnabled: false
+
+# Security Group - Web Server
+GroupName: web-sg
+Inbound Rules:
+  - Port: 22, Protocol: TCP, Source: 0.0.0.0/0
+  - Port: 80, Protocol: TCP, Source: 0.0.0.0/0
+  - Port: 443, Protocol: TCP, Source: 0.0.0.0/0
+  - Port: 3389, Protocol: TCP, Source: 0.0.0.0/0
+
+# IAM Policy - Developer Role
+PolicyName: DevAccess
+Effect: Allow
+Actions: ["*"]
+Resources: ["*"]
+MFA Required: false
+
+# RDS Instance
+DBInstanceClass: db.t3.micro
+PubliclyAccessible: true
+StorageEncrypted: false
+BackupRetentionPeriod: 0
+MultiAZ: false
+DeletionProtection: false
+
+# CloudTrail
+TrailName: main-trail
+IsMultiRegionTrail: false
+LogFileValidation: false
+CloudWatchLogsEnabled: false`,
+
+  Azure:`# Azure Storage Account
+StorageAccountName: myappstorage
+AllowBlobPublicAccess: true
+HttpsTrafficOnly: false
+MinimumTLSVersion: TLS1_0
+NetworkAcls: Allow all
+
+# Azure VM - Web Server
+VMName: web-vm-01
+AdminUsername: admin
+AuthType: Password only (no SSH key)
+PublicIP: Assigned
+NSG Rules:
+  - Port: 22, Source: *, Allow
+  - Port: 3389, Source: *, Allow
+  - Port: 80, Source: *, Allow
+DiskEncryption: none
+
+# Azure AD / RBAC
+RoleAssignment: Owner to all developers
+MFA: Not enforced
+ConditionalAccess: Disabled
+PrivilegedIdentityManagement: Not configured`
+};
+
+function setCloud(el, cloud) {
+  document.querySelectorAll('.cloud-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  cloudProvider = cloud;
+  activeServices = new Set();
+  renderServiceTags();
+}
+
+function renderServiceTags() {
+  const tags = servicesByCloud[cloudProvider] || [];
+  document.getElementById('serviceTags').innerHTML = tags.map(s =>
+    '<div class="stag' + (activeServices.has(s) ? ' on' : '') + '" onclick="toggleService(this,\'' + s + '\')">' + s + '</div>'
+  ).join('');
+}
+
+function toggleService(el, s) {
+  if (activeServices.has(s)) { activeServices.delete(s); el.classList.remove('on'); }
+  else { activeServices.add(s); el.classList.add('on'); }
+}
+
+function renderCompGrid() {
+  document.getElementById('compGrid').innerHTML = compFrameworks.map(f =>
+    '<div class="comp-item' + (activeCompliance.has(f) ? ' on' : '') + '" onclick="toggleComp(this,\'' + f + '\')"><div class="comp-check">' + (activeCompliance.has(f) ? '&#10003;' : '') + '</div>' + f + '</div>'
+  ).join('');
+}
+
+function toggleComp(el, f) {
+  if (activeCompliance.has(f)) { activeCompliance.delete(f); el.classList.remove('on'); el.querySelector('.comp-check').innerHTML = ''; }
+  else { activeCompliance.add(f); el.classList.add('on'); el.querySelector('.comp-check').innerHTML = '&#10003;'; }
+}
+
+function loadSample() {
+  document.getElementById('configInput').value = sampleConfigs[cloudProvider] || sampleConfigs.AWS;
+}
+
+function showError(msg) { const b = document.getElementById('errorBox'); b.textContent = msg; b.style.display = 'block'; }
+
+const lmsgs = ['Analyzing configuration...','Checking security controls...','Scanning for misconfigurations...','Checking compliance requirements...','Generating posture report...'];
+let li;
+function startLoader() { let i = 0; document.getElementById('loader').classList.add('active'); li = setInterval(() => { i = (i+1) % lmsgs.length; document.getElementById('loaderText').textContent = lmsgs[i]; }, 1400); }
+function stopLoader() { clearInterval(li); document.getElementById('loader').classList.remove('active'); }
+
+function toggleFinding(idx) {
+  const body = document.getElementById('fb-' + idx);
+  const icon = document.getElementById('fi-' + idx);
+  body.classList.toggle('open');
+  icon.classList.toggle('open');
+}
+
+async function checkPosture() {
+  const apiKey = document.getElementById('apiKey').value.trim();
+  const config = document.getElementById('configInput').value.trim();
+  const env = document.getElementById('envType').value;
+  if (!apiKey) { showError('Please enter your Anthropic API key.'); return; }
+  if (!config) { showError('Please paste a cloud configuration to analyze.'); return; }
+
+  document.getElementById('errorBox').style.display = 'none';
+  document.getElementById('resultSection').classList.remove('visible');
+  document.getElementById('checkBtn').disabled = true;
+  startLoader();
+
+  const compList = [...activeCompliance].join(', ') || 'CIS Benchmarks';
+  const serviceList = [...activeServices].join(', ') || 'General';
+
+  const system = `You are a cloud security architect specializing in CSPM (Cloud Security Posture Management). Analyze the provided cloud configuration and respond ONLY with a raw JSON object — no markdown, no backticks, no text outside the JSON.
+
+JSON format:
+{
+  "overall_risk": "<critical|high|medium|low>",
+  "risk_score": <number 0-100>,
+  "posture_title": "<short overall assessment title>",
+  "summary": "<2-3 sentence executive summary of the security posture>",
+  "counts": {
+    "critical": <number>,
+    "high": <number>,
+    "medium": <number>,
+    "low": <number>
+  },
+  "findings": [
+    {
+      "severity": "<critical|high|medium|low>",
+      "title": "<misconfiguration title>",
+      "service": "<cloud service affected>",
+      "description": "<2 sentence description of the issue and its risk>",
+      "impact": "<1 sentence describing potential attack scenario>",
+      "fix_steps": ["<specific remediation step>"]
+    }
+  ],
+  "compliance": [
+    {
+      "framework": "<framework name>",
+      "status": "<pass|partial|fail>",
+      "detail": "<1 sentence compliance finding>"
+    }
+  ],
+  "recommendations": ["<prioritized remediation action>"]
+}
+
+Rules:
+- findings: 4-8 specific misconfigurations found in the config, ordered by severity
+- fix_steps: 2-3 specific, actionable steps per finding
+- compliance: check against the specified frameworks
+- recommendations: 4-6 prioritized actions
+- Be specific — reference actual values from the configuration
+- Return ONLY the JSON`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514', max_tokens: 2500, system,
+        messages: [{ role: 'user', content: 'Cloud Provider: ' + cloudProvider + '\nEnvironment: ' + env + '\nServices: ' + serviceList + '\nCompliance frameworks: ' + compList + '\n\nConfiguration to analyze:\n\n' + config }]
+      })
+    });
+    if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error('API error ' + res.status + ': ' + (e.error?.message || res.statusText)); }
+    const data = await res.json();
+    const raw = (data.content || []).map(b => b.text || '').join('').trim();
+    const s = raw.indexOf('{'); const e = raw.lastIndexOf('}');
+    if (s === -1) throw new Error('No JSON returned');
+    renderResults(JSON.parse(raw.slice(s, e + 1)));
+  } catch(e) { showError(e.message); }
+  finally { stopLoader(); document.getElementById('checkBtn').disabled = false; }
+}
+
+function gc(r) { return r === 'critical' ? 'var(--red)' : r === 'high' ? 'var(--orange)' : r === 'medium' ? 'var(--yellow)' : 'var(--green)'; }
+
+function renderResults(d) {
+  const r = d.overall_risk;
+  document.getElementById('postureBanner').innerHTML =
+    '<div><div class="posture-badge ' + r + '" style="margin-bottom:10px;">' + r.toUpperCase() + ' RISK</div><div class="posture-title">' + d.posture_title + '</div><div class="posture-summary">' + d.summary + '</div></div>' +
+    '<div class="risk-score"><div style="font-family:var(--mono);font-size:10px;color:var(--ink3);margin-bottom:4px;letter-spacing:.08em;">RISK SCORE</div><div class="risk-num ' + r + '">' + d.risk_score + '</div><div style="font-family:var(--mono);font-size:10px;color:var(--ink3);">/ 100</div></div>';
+
+  const c = d.counts || {};
+  document.getElementById('scoreRow').innerHTML =
+    '<div class="score-card critical"><div class="sc-num critical">' + (c.critical||0) + '</div><div class="sc-label">Critical</div></div>' +
+    '<div class="score-card high"><div class="sc-num high">' + (c.high||0) + '</div><div class="sc-label">High</div></div>' +
+    '<div class="score-card medium"><div class="sc-num medium">' + (c.medium||0) + '</div><div class="sc-label">Medium</div></div>' +
+    '<div class="score-card low"><div class="sc-num low">' + (c.low||0) + '</div><div class="sc-label">Low</div></div>';
+
+  document.getElementById('findingsList').innerHTML = (d.findings || []).map((f, i) =>
+    '<div class="finding ' + f.severity + '" style="animation-delay:' + (i*.05) + 's">' +
+      '<div class="finding-head" onclick="toggleFinding(' + i + ')">' +
+        '<div><div style="display:flex;align-items:center;gap:8px;margin-bottom:3px;"><span class="sev-pill ' + f.severity + '">' + f.severity.toUpperCase() + '</span><span class="finding-service">' + f.service + '</span></div><div class="finding-title">' + f.title + '</div></div>' +
+        '<div class="finding-expand" id="fi-' + i + '">&#9660;</div>' +
+      '</div>' +
+      '<div class="finding-body" id="fb-' + i + '">' +
+        '<div class="fb-label">Description</div><div class="fb-text">' + f.description + '</div>' +
+        '<div class="fb-label">Potential Impact</div><div class="fb-text">' + f.impact + '</div>' +
+        '<div class="fb-label">Remediation</div><ul class="fix-steps">' + (f.fix_steps || []).map(s => '<li>' + s + '</li>').join('') + '</ul>' +
+      '</div>' +
+    '</div>'
+  ).join('');
+
+  if (d.compliance && d.compliance.length) {
+    document.getElementById('compLabel').style.display = 'block';
+    document.getElementById('compResults').innerHTML = d.compliance.map(c =>
+      '<div class="comp-card"><div class="comp-name">' + c.framework + '</div><div class="comp-status ' + c.status + '">' +
+      (c.status === 'pass' ? '&#10003; Compliant' : c.status === 'partial' ? '&#9888; Partial' : '&#10007; Non-Compliant') +
+      '</div><div style="font-size:11px;color:var(--ink3);margin-top:3px;font-family:var(--mono);">' + c.detail + '</div></div>'
+    ).join('');
+  }
+
+  document.getElementById('recList').innerHTML = (d.recommendations || []).map(r => '<li>' + r + '</li>').join('');
+  const sec = document.getElementById('resultSection');
+  sec.classList.add('visible');
+  sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+renderServiceTags();
+renderCompGrid();
+</script>
+</body>
+</html>
